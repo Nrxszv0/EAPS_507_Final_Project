@@ -26,7 +26,7 @@ def get_station_msl_data_frame(station_id: str):
     Returns:
         msl_data_df: DataFrame containing the mean sea level for the station
     """
-    station_msl_data_path = Path("data", "monthly_mean", f"{station_id}_msl.json")
+    station_msl_data_path = Path("../", "data", "monthly_mean", f"{station_id}_msl.json")
     if station_msl_data_path.exists():
         with open(station_msl_data_path, "r") as file:
             json_data = json.load(file)
@@ -117,6 +117,9 @@ def plot_data_on_continental_usa(lats, lons, values, title, color_bar_title, col
 
     fig.colorbar(scatter, ax=ax, label=color_bar_title)  # Optional colorbar
     plt.title(title)
+    file_name = title.replace(" ", "_") + ".png"
+    file_path = Path("../", "figures", file_name)
+    plt.savefig(file_path)
     plt.show()
 
 
@@ -248,5 +251,5 @@ def plot_station_msl_over_time(station_id, all_station_dataframe, start_year=-1,
     ax.legend()
     ax.grid(alpha=0.3)
     plt.title(f"Mean Sea Level at {station_id} {station_name}, {station_state} from {start_year} to {end_year}")
-    plt.savefig(f"figures/{station_id}_msl_{start_year}_{end_year}.png")
+    plt.savefig(f"../figures/{station_id}_msl_{start_year}_{end_year}.png")
     plt.show()
