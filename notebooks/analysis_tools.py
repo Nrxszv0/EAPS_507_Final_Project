@@ -48,10 +48,12 @@ def get_station_msl_data_frame(station_id: str):
     start_date = f"{start_year}{month}{day}" 
     end_date = f"{end_year}{month}{day}"
     msl_url = f"https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?begin_date={start_date}&end_date={end_date}&station={station_id}&product=monthly_mean&datum=STND&time_zone=gmt&units=english&format=json"
-
     # Get json response from noaa database
     urlResponse = requests.get(msl_url)
     content = urlResponse.json()
+
+    if "error" in content:
+        raise ValueError("Invalid station ID inputted") 
 
     with open(station_msl_data_path, "w") as f:
         json.dump(content, f, indent=4 )
@@ -216,10 +218,14 @@ def plot_sea_level_change(start_year, end_year, n_year_average, data_frame, verb
     plot_data_on_continental_usa(lats, lons, sea_level_diff_arr, f"Sea Level Difference {n_year_average} Year Average {start_year} to {end_year}", "Difference in Feet")
 
 
+def convert_to_datetime(df):
+    return pd.to_datetime(df[["year", "month"]].assign(day=1))
+
+
 def plot_station_msl_over_time(station_id, all_station_dataframe, start_year=-1, end_year=-1):
     station_msl_df = get_station_msl_data_frame(station_id)
 
-    station_msl_df["date"] = station_msl_df.apply(lambda row: dt.datetime(int(row.year), int(row.month), 1), axis=1)
+    station_msl_df["date"] = convert_to_datetime(station_msl_df)
     station_msl_df["MSL_rolling"] = (
         station_msl_df["MSL"].rolling(window=12, center=True).mean()
     )
@@ -253,3 +259,9 @@ def plot_station_msl_over_time(station_id, all_station_dataframe, start_year=-1,
     plt.title(f"Mean Sea Level at {station_id} {station_name}, {station_state} from {start_year} to {end_year}")
     plt.savefig(f"../figures/{station_id}_msl_{start_year}_{end_year}.png")
     plt.show()
+
+def calculate_anomaly(value, baseline):
+    return value - baseline
+
+def feet_to_meters(value):
+    return value * 0.3048
